@@ -1,0 +1,538 @@
+---
+title: "MEDITS dataset"
+date: "`r format(Sys.Date(), '%Y-%m-%d')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+---
+
+
+
+
+| Field | Value |
+|--------|--------|
+| Author | Walter Zupa |
+| Email | zupa@fondazionecoispa.org |
+| Version | 0.1.0 |
+| Last updated | 2026-06-10 |
+
+```{r setup, include=FALSE}
+# Global chunk options
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+# Load libraries
+library(here)
+library(BioIndex)
+library(dplyr)
+library(terra)
+library(ggplot2)
+library(tidyr)
+```
+
+# Overview
+
+This report documents the MEDITS dataset preparation workflow, the merge between haul and biological information and a simple exploratory data analysis. Additionally a 10 years dataset of environmental variables was provided to support preliminary data analysis. Environmental covariates are extracted from precomputed monthly raster bricks stored as `.rds` files and matched to each haul using year, month, and haul coordinates.
+
+# Data loading
+
+```{r data-loading}
+# Define local working directory
+wd <- here()
+
+# Load MEDITS data in JRC format
+load(file.path(wd, "data", "MEDITS_data_(JRC_format).RData"))
+
+# Source the conversion script
+path <- file.path(wd, "script", "JRC2MEDITS.R")
+source(path)
+
+# Convert data to MEDITS format (the output object is a list)
+data <- JRC2MEDITS(
+  data_list = list(TA = TA, TB = TB, TC = TC),
+  survey_name = "MEDITS"
+)
+
+```
+
+# Data selection
+
+```{r data-selection}
+# Define the analysis period
+selected_years <- 2014:2023
+
+# Define selected GSAs
+GSAs <- c(18) # GSA18 is the Southern Adriatic Sea
+
+# Define the target species code (e.g. Merluccius merluccius, MERLMER)
+sp <- "MERLMER"
+
+
+# Error correction
+data$TC[data$TC$LENGTH_CLASSES_CODE =="m  ", "LENGTH_CLASSES_CODE"] <- "m"
+data$TC[data$TC$LENGTH_CLASSES_CODE =="0  ", "LENGTH_CLASSES_CODE"] <- "0"
+data$TC[data$TC$LENGTH_CLASSES_CODE =="1  ", "LENGTH_CLASSES_CODE"] <- "1"
+
+# backup data
+TA_bkp <- data$TA # complete TA dataset
+TB_bkp <- data$TB # complete TB dataset
+TC_bkp <- data$TC # complete TC dataset
+
+# Filter data
+selected_months <- seq(
+  min(data$TA$MONTH[data$TA$AREA %in% GSAs & data$TA$YEAR %in% selected_years], na.rm = TRUE),
+  max(data$TA$MONTH[data$TA$AREA %in% GSAs & data$TA$YEAR %in% selected_years], na.rm = TRUE)
+)
+data$TA <- data$TA[data$TA$AREA %in% GSAs & data$TA$YEAR %in% selected_years & data$TA$MONTH %in% selected_months, ]
+data$TB <- data$TB[data$TB$AREA %in% GSAs & data$TB$YEAR %in% selected_years & data$TB$MONTH %in% selected_months, ]
+data$TC <- data$TC[data$TC$AREA %in% GSAs & data$TC$YEAR %in% selected_years & data$TC$MONTH %in% selected_months, ]
+
+# Show available years, months and areas
+sort(unique(data$TA$YEAR))
+sort(unique(data$TA$MONTH))
+sort(unique(data$TA$AREA))
+```
+
+# Merge haul and biological information
+
+```{r merge-data}
+# Merge haul information (TA) with catch information (TB)
+mtatb <- merge_TATB(
+  ta = data$TA,
+  tb = data$TB,
+  species = sp,
+  country = "all",
+  wd = tempdir(),
+  save = FALSE,
+  verbose = FALSE
+)
+
+```
+
+
+```{r merge-tatc}
+# Merge haul information (TA) with aggregated individual information (TC)
+mtatc <- merge_TATC(
+  ta = data$TA,
+  tc = data$TC,
+  species = sp,
+  country = "all",
+  wd = tempdir(),
+  save = FALSE,
+  verbose = FALSE
+)
+
+```
+
+# Identification of data gaps
+
+Exploratory data analysis is an essential preliminary step in SDM workflows because the quality and completeness of the sampling archive directly affect the reliability of the fitted models and of the resulting predictions. Inspecting data availability by year, GSA, and month helps identify temporal and spatial gaps, uneven sampling effort, and shifts in survey timing that may bias the estimated species-environment relationships. This is particularly important when environmental covariates are extracted at haul level and then linked to species observations, because missing or highly unbalanced coverage can reduce model robustness and lead to misleading inference about species distribution. Detecting these gaps early supports the definition of a more defensible modelling subset and improves the transparency of the SDM workflow.
+
+
+```{r}
+# Gap analysis on the full TA table, before any filtering
+ta_gap_df <- TA_bkp %>%
+  group_by(AREA, YEAR) %>%
+  summarise(n_hauls = n(), .groups = "drop") %>%
+  complete(
+    AREA = sort(unique(TA_bkp$AREA)),
+    YEAR = sort(unique(TA_bkp$YEAR)),
+    fill = list(n_hauls = 0)
+  ) %>%
+  mutate(status = ifelse(n_hauls > 0, "Available", "Missing"))
+
+ggplot(ta_gap_df, aes(x = YEAR, y = factor(AREA), fill = status)) +
+  geom_tile(color = "white", linewidth = 0.3) +
+  scale_fill_manual(values = c("Available" = "steelblue", "Missing" = "grey85")) +
+  scale_y_discrete(limits = rev) +
+  labs(
+    x = "Year",
+    y = "GSA",
+    fill = NULL,
+    title = "Annual data availability by GSA in TA"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+ta_cov_df <- TA_bkp %>%
+  distinct(AREA, YEAR, MONTH) %>%
+  mutate(present = "Covered") %>%
+  complete(
+    AREA = sort(unique(TA_bkp$AREA)),
+    YEAR = sort(unique(TA_bkp$YEAR)),
+    MONTH = 1:12
+  ) %>%
+  mutate(present = ifelse(is.na(present), "Missing", "Covered"))
+
+ggplot(ta_cov_df, aes(x = MONTH, y = YEAR, fill = present)) +
+  geom_tile(color = "white", linewidth = 0.2) +
+  facet_wrap(~ AREA, ncol = 4) +
+  geom_vline(xintercept = c(4.5, 8.5), color = "red", linewidth = 0.6) +
+  scale_x_continuous(breaks = 1:12) +
+  scale_fill_manual(values = c("Covered" = "steelblue", "Missing" = "grey95")) +
+  labs(
+    x = "Month",
+    y = "Year",
+    fill = NULL,
+    title = "Survey coverage by month"
+  ) +
+  theme_minimal()
+```
+
+The spatial coverage of hauls should also be considered, since changes in the sampled area over time may influence the representativeness of the observations and, consequently, the SDM results.
+
+```{r}
+# Plot haul positions for the first selected year
+hauls_position(
+  mTATB = mtatb[mtatb$YEAR == min(selected_years), ],
+  country = "all",
+  map_lim = c(
+    min(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    min(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE)
+  ),
+  depth_lines = c(100, 200, 500),
+  buffer = 0,
+  res = NA,
+  wd = NA,
+  save = TRUE,
+  verbose = TRUE
+)
+
+hauls_position(
+  mTATB = mtatb[mtatb$YEAR == max(selected_years), ],
+  country = "all",
+  map_lim = c(
+    min(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    min(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE)
+  ),
+  depth_lines = c(100, 200, 500),
+  buffer = 0,
+  res = NA,
+  wd = NA,
+  save = TRUE,
+  verbose = TRUE
+)
+
+```
+
+# Exploring species data
+
+## Species bathymetrical distribution
+
+```{r plots, fig.width=10, fig.height=7}
+ggplot(mtatb, aes(x = MEAN_DEPTH)) +
+  geom_density(fill = "steelblue", alpha = 0.4) +
+  labs(
+    x = "Depth (m)",
+    y = "Density",
+    title = "Depth distribution of species occurrences"
+  ) +
+  theme_minimal()
+```
+
+## Time series of species abundance and biomass
+
+```{r, fig.show='hide', include=FALSE}
+indices <- BioIndex::indices_ts(mtatb,
+                     GSA=GSAs,
+                     country = "all",
+                     depth_range = c(10,800),
+                     strata_scheme = BioIndex::strata_scheme,
+                     stratification = BioIndex::stratification,
+                     save=FALSE)
+```
+
+```{r}
+# Abundance
+p_abund <- ggplot(indices[[1]], aes(x = year, y = abundance)) +
+  geom_ribbon(aes(ymin = abundance - sd, ymax = abundance + sd),
+              fill = "steelblue", alpha = 0.2) +
+  geom_line(color = "steelblue", linewidth = 0.8) +
+  geom_point(color = "steelblue", size = 2) +
+  labs(
+    x = "Year",
+    y = "Abundance",
+    title = "Annual abundance index"
+  ) +
+  theme_minimal()
+
+# Biomass
+p_biom <- ggplot(indices[[2]], aes(x = year, y = biomass)) +
+  geom_ribbon(aes(ymin = biomass - sd, ymax = biomass + sd),
+              fill = "darkorange", alpha = 0.2) +
+  geom_line(color = "darkorange", linewidth = 0.8) +
+  geom_point(color = "darkorange", size = 2) +
+  labs(
+    x = "Year",
+    y = "Biomass",
+    title = "Annual biomass index"
+  ) +
+  theme_minimal()
+
+p_abund
+p_biom
+```
+
+
+## Length frequency distribution by year
+
+```{r}
+LFD <- BioIndex::LFD(mtatc,
+                     sex ="all",
+                     GSA=GSAs,
+                     country = "all",
+                     depth_range = c(10,800),
+                     strata_scheme = BioIndex::strata_scheme,
+                     stratification = BioIndex::stratification,
+                     save=FALSE)
+
+# Convert LFD from wide to long format
+lfd_long <- LFD$LFD %>%
+  pivot_longer(
+    cols = -LC,
+    names_to = "YEAR",
+    values_to = "value"
+  ) %>%
+  mutate(YEAR = as.factor(YEAR))
+
+# Overlaid line plot by year
+ggplot(lfd_long, aes(x = LC, y = value, color = YEAR)) +
+  geom_line(linewidth = 0.8) +
+  labs(
+    x = "Length class",
+    y = "Frequency",
+    color = "Year",
+    title = "Length frequency distributions by year"
+  ) +
+  theme_minimal()
+
+```
+
+## Spatial distribution of abindance and Biomass
+
+```{r plots2, fig.width=10, fig.height=7}
+# Plot abundances/biomasses
+bubble_plot_by_haul_indexes(
+  mTATB = mtatb[mtatb$YEAR == max(selected_years), ], # only the last year is plotted here
+  map_lim = c(
+    min(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    min(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE)
+  ),
+  depth_lines = c(100, 200, 500),
+  buffer = 0,
+  res = NA,
+  wd = NA,
+  save = TRUE,
+  verbose = TRUE
+)
+
+# Plot abundance by reproductive stage
+BioIndex::bubbleplot_RS_by_hauls(
+  mTATC = mtatc[mtatc$YEAR == max(selected_years), ],
+  map_range = c(
+    min(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LONGITUDE_DEC, na.rm = TRUE),
+    min(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE),
+    max(mtatb$MEAN_LATITUDE_DEC, na.rm = TRUE)
+  ),
+  thresh_rec = 200,
+  thresh_spaw = 205,
+  depths = c(100, 200, 500),
+  res = NA,
+  buffer = 0.1,
+  wd = NA,
+  save = TRUE,
+  verbose = FALSE
+)
+```
+
+# Build haul-level table for extraction
+
+```{r haul-table}
+# Keep one row per haul with the required fields
+haul_data <- data.frame(
+  mtatb %>%
+    group_by(id, COUNTRY, GSA, YEAR, MONTH, DAY, HAUL_NUMBER, MEAN_LATITUDE_DEC, MEAN_LONGITUDE_DEC, MEAN_DEPTH) %>%
+    summarise(across(everything(), ~ dplyr::first(.x)), .groups = "drop")
+)
+```
+
+## Environmental covariates
+
+The environmental covariates are derived from Copernicus Marine reanalysis products for the Mediterranean Sea.
+
+Physical variables such as temperature and salinity are derived from the Mediterranean Sea Physics Reanalysis (`MEDSEA_MULTIYEAR_PHY_006_004`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
+
+Biogeochemical variables such as chlorophyll-a and pH are derived from the Mediterranean Sea Biogeochemistry Reanalysis (`MEDSEA_MULTIYEAR_BGC_006_008`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
+
+# Load environmental bricks
+
+```{r load-env}
+selected_months <- 5:11
+
+# Define environmental directory
+env_dir <- file.path(wd, "data", "env")
+
+# Define selected environmental variables
+selected_vars <- c("botTemp", "chl", "ph", "vosaline", "votemper")
+
+# Build the suffix based on the selected time window
+suffix <- paste0(
+  "_months",
+  paste(range(selected_months), collapse = "-"),
+  "_years",
+  paste(range(selected_years), collapse = "-"),
+  ".rds"
+)
+
+# Load bricks from RDS files
+load_env_bricks_from_files <- function(env_dir,
+                                       selected_vars,
+                                       file_template = "{var}{suffix}",
+                                       suffix = "_months5-11_years2014-2023.rds") {
+  selected_vars <- unique(selected_vars)
+
+  file_names <- vapply(selected_vars, function(v) {
+    x <- gsub("\\{suffix\\}", suffix, file_template)
+    x <- gsub("\\{var\\}", v, x)
+    x
+  }, character(1))
+
+  files <- file.path(env_dir, file_names)
+
+  exists_file <- file.exists(files)
+  if (any(!exists_file)) {
+    missing_vars <- selected_vars[!exists_file]
+    stop(
+      sprintf("RDS files not found for: %s", paste(missing_vars, collapse = ", ")),
+      call. = FALSE
+    )
+  }
+
+  bricks <- lapply(files, readRDS)
+  names(bricks) <- selected_vars
+
+  bricks
+}
+
+env_bricks <- load_env_bricks_from_files(
+  env_dir = env_dir,
+  selected_vars = selected_vars,
+  file_template = "{var}{suffix}",
+  suffix = suffix
+)
+```
+
+# Environmental extraction
+
+```{r extraction}
+# Extract the correct value based on YEAR + MONTH
+extract_env_for_hauls <- function(haul_data,
+                                  env_bricks,
+                                  var_name,
+                                  year_col = "YEAR",
+                                  month_col = "MONTH",
+                                  lon_col = "MEAN_LONGITUDE_DEC",
+                                  lat_col = "MEAN_LATITUDE_DEC",
+                                  crs_pts = "EPSG:4326",
+                                  method = "simple") {
+  if (is.null(env_bricks[[var_name]])) {
+    stop(sprintf("Brick not available for variable: %s", var_name), call. = FALSE)
+  }
+
+  required_cols <- c(year_col, month_col, lon_col, lat_col)
+  missing_cols <- required_cols[!required_cols %in% names(haul_data)]
+  if (length(missing_cols) > 0) {
+    stop(
+      sprintf("Missing columns in haul_data: %s", paste(missing_cols, collapse = ", ")),
+      call. = FALSE
+    )
+  }
+
+  brick_obj <- env_bricks[[var_name]]
+
+  layer_keys <- sprintf(
+    "%04d_%02d",
+    as.integer(haul_data[[year_col]]),
+    as.integer(haul_data[[month_col]])
+  )
+
+  out <- rep(NA_real_, nrow(haul_data))
+  available_layers <- match(layer_keys, names(brick_obj))
+  valid_rows <- which(!is.na(available_layers))
+
+  if (length(valid_rows) > 0) {
+    coords <- haul_data[, c(lon_col, lat_col), drop = FALSE]
+
+    for (layer_idx in unique(available_layers[valid_rows])) {
+      rows <- which(available_layers == layer_idx)
+      out[rows] <- terra::extract(
+        brick_obj[[layer_idx]],
+        coords[rows, , drop = FALSE],
+        method = method
+      )[, 2]
+    }
+  }
+
+  out
+}
+
+# Add all selected variables to the haul table
+add_selected_env_to_hauls <- function(haul_data,
+                                      env_bricks,
+                                      selected_vars,
+                                      year_col = "YEAR",
+                                      month_col = "MONTH",
+                                      lon_col = "MEAN_LONGITUDE_DEC",
+                                      lat_col = "MEAN_LATITUDE_DEC",
+                                      crs_pts = "EPSG:4326",
+                                      method = "simple") {
+  for (v in selected_vars) {
+    haul_data[[v]] <- extract_env_for_hauls(
+      haul_data = haul_data,
+      env_bricks = env_bricks,
+      var_name = v,
+      year_col = year_col,
+      month_col = month_col,
+      lon_col = lon_col,
+      lat_col = lat_col,
+      crs_pts = crs_pts,
+      method = method
+    )
+  }
+
+  haul_data
+}
+
+# Extract all selected variables
+haul_data <- add_selected_env_to_hauls(
+  haul_data = haul_data,
+  env_bricks = env_bricks,
+  selected_vars = selected_vars,
+  method = "simple"
+)
+
+# Summary of extracted variables
+summary(haul_data[, selected_vars])
+```
+
+# Notes
+
+- The environmental matching is performed at monthly resolution using `YEAR` and `MONTH`.
+- Environmental values are extracted at haul coordinates.
+- The default extraction method is `simple`. If needed, it can be changed to `bilinear`.
+- Additional exploratory analyses can be added later.
+
+# Session info
+
+```{r session-info}
+sessionInfo()
+```
