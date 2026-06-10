@@ -16,13 +16,27 @@ output:
 |--------|--------|
 | Author | Walter Zupa |
 | Email | zupa@fondazionecoispa.org |
-| Version | 0.1.0 |
+| Version | 0.1.1 |
 | Last updated | 2026-06-10 |
 
 ```{r setup, include=FALSE}
 # Global chunk options
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
 
+
+# Overview
+
+This report documents the MEDITS dataset preparation workflow, the merge between haul and biological information and a simple exploratory data analysis. Additionally a 10 years dataset of environmental variables was provided to support preliminary data analysis. Environmental covariates are extracted from precomputed monthly raster bricks stored as `.rds` files and matched to each haul using year, month, and haul coordinates.
+
+
+# Data loading
+
+This repository contains the MEDITS dataset provided by the JRC Data Catalogue in the format of the DG MARE Mediterranean and Black Sea data call (European Commission, Joint Research Centre (2026): 2024 - EU Mediterranean and Black Sea Fisheries Independent Survey Data up to 2023. [Dataset] doi: 10.2905/JRC.6Q57KS8; 10.2905/f25092c4-3f0f-449f-ba60-5fbfe385defc). 
+
+To facilitate the use of available R tools, the original JRC database format was converted in the one adopted by the MEDITS group using the JRC2MEDITS function.
+
+```{r data-loading}
 # Load libraries
 library(here)
 library(BioIndex)
@@ -30,15 +44,7 @@ library(dplyr)
 library(terra)
 library(ggplot2)
 library(tidyr)
-```
 
-# Overview
-
-This report documents the MEDITS dataset preparation workflow, the merge between haul and biological information and a simple exploratory data analysis. Additionally a 10 years dataset of environmental variables was provided to support preliminary data analysis. Environmental covariates are extracted from precomputed monthly raster bricks stored as `.rds` files and matched to each haul using year, month, and haul coordinates.
-
-# Data loading
-
-```{r data-loading}
 # Define local working directory
 wd <- here()
 
@@ -57,7 +63,10 @@ data <- JRC2MEDITS(
 
 ```
 
+
 # Data selection
+
+MEDITS data cover all European countries bordering the Mediterranean Sea, spanning 18 Geographical Sub-Areas (GSAs), with public data currently available for the period 1994–2023, while the survey is still ongoing.
 
 ```{r data-selection}
 # Define the analysis period
@@ -95,7 +104,10 @@ sort(unique(data$TA$MONTH))
 sort(unique(data$TA$AREA))
 ```
 
+
 # Merge haul and biological information
+
+Species-level biological information can be easily obtained using the BioIndex R package, available on CRAN, which allows the production of two different species-level meta-databases by combining haul information with catch data and aggregated biological information by sex and length class, respectively.
 
 ```{r merge-data}
 # Merge haul information (TA) with catch information (TB)
@@ -155,6 +167,8 @@ ggplot(ta_gap_df, aes(x = YEAR, y = factor(AREA), fill = status)) +
   ) +
   theme_minimal()
 ```
+
+
 
 ```{r}
 ta_cov_df <- TA_bkp %>%
@@ -222,9 +236,16 @@ hauls_position(
 
 ```
 
+
+
 # Exploring species data
 
-## Species bathymetrical distribution
+Exploratory analyses are a key preliminary step before developing spatial models based on MEDITS data. They allow the main ecological and sampling patterns of the target species to be inspected, helping to identify the most relevant gradients, potential data limitations, and sources of variability that should be considered during model formulation. In particular, the analysis of the bathymetric distribution of species occurrences provides an initial indication of the depth range occupied by the species and supports the selection of appropriate environmental predictors, such as depth and bathymetry-related covariates.
+The annual abundance and biomass indices provide complementary information on temporal variability, long-term trends, and possible changes in population status over the survey period. These patterns are useful for assessing whether year effects, temporal smoothers, or interactions between space and time should be included in subsequent models. Similarly, length-frequency distributions by year allow changes in population structure to be explored, supporting the interpretation of demographic processes that may influence spatial distribution patterns, such as recruitment pulses, size-dependent habitat use, or changes in the relative contribution of juveniles and adults.
+Spatial plots of abundance, biomass, and reproductive-stage information at haul level are particularly useful for detecting geographical gradients, local hotspots, areas of persistent occurrence, and possible mismatches between sampling coverage and species distribution. These visual checks help to evaluate whether the spatial domain is adequately represented and whether spatial modelling approaches should account for bathymetric constraints, regional heterogeneity, or reproductive habitat patterns. 
+
+
+## Species bathymetric distribution
 
 ```{r plots, fig.width=10, fig.height=7}
 ggplot(mtatb, aes(x = MEAN_DEPTH)) +
@@ -315,7 +336,7 @@ ggplot(lfd_long, aes(x = LC, y = value, color = YEAR)) +
 
 ```
 
-## Spatial distribution of abindance and Biomass
+## Spatial distribution of abundance and Biomass
 
 ```{r plots2, fig.width=10, fig.height=7}
 # Plot abundances/biomasses
@@ -355,7 +376,17 @@ BioIndex::bubbleplot_RS_by_hauls(
 )
 ```
 
-# Build haul-level table for extraction
+
+# Environmental covariates
+
+A 10-years dataset of environmental variables was additionally provided to support the MEDITS analysis. The environmental covariates were derived from Copernicus Marine reanalysis products for the Mediterranean Sea.
+
+Physical variables such as temperature and salinity awere derived from the Mediterranean Sea Physics Reanalysis (`MEDSEA_MULTIYEAR_PHY_006_004`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
+
+Biogeochemical variables such as chlorophyll-a and pH are derived from the Mediterranean Sea Biogeochemistry Reanalysis (`MEDSEA_MULTIYEAR_BGC_006_008`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
+
+
+## Build haul-level table for extraction
 
 ```{r haul-table}
 # Keep one row per haul with the required fields
@@ -366,15 +397,8 @@ haul_data <- data.frame(
 )
 ```
 
-## Environmental covariates
 
-The environmental covariates are derived from Copernicus Marine reanalysis products for the Mediterranean Sea.
-
-Physical variables such as temperature and salinity are derived from the Mediterranean Sea Physics Reanalysis (`MEDSEA_MULTIYEAR_PHY_006_004`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
-
-Biogeochemical variables such as chlorophyll-a and pH are derived from the Mediterranean Sea Biogeochemistry Reanalysis (`MEDSEA_MULTIYEAR_BGC_006_008`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
-
-# Load environmental bricks
+## Load environmental bricks
 
 ```{r load-env}
 selected_months <- 5:11
@@ -432,7 +456,7 @@ env_bricks <- load_env_bricks_from_files(
 )
 ```
 
-# Environmental extraction
+## Environmental extraction
 
 ```{r extraction}
 # Extract the correct value based on YEAR + MONTH

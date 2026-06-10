@@ -122,7 +122,7 @@ The input tables are initially stored in DG MARE Mediterranean and Black Sea dat
 
 ## Environmental covariates
 
-A 10-years datasat of environmental variables was additionally provided to support the MEDITS data set. Environmental covariates are derived from Copernicus Marine reanalysis products for the Mediterranean Sea and are extracted at monthly resolution.
+A 10-years dataset of environmental variables was additionally provided to support the MEDITS data set. Environmental covariates are derived from Copernicus Marine reanalysis products for the Mediterranean Sea and are extracted at monthly resolution.
 
 The physical variables used in this workflow come from the Mediterranean Sea Physics Reanalysis (`MEDSEA_MULTIYEAR_PHY_006_004`), while the biogeochemical variables come from the Mediterranean Sea Biogeochemistry Reanalysis (`MEDSEA_MULTIYEAR_BGC_006_008`).
 
