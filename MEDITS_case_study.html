@@ -10,7 +10,7 @@
 
 
 
-<meta name="date" content="2026-06-10" />
+<meta name="date" content="2026-06-11" />
 
 <title>MEDITS dataset</title>
 
@@ -350,7 +350,7 @@ display: none;
 
 
 <h1 class="title toc-ignore">MEDITS dataset</h1>
-<h4 class="date">2026-06-10</h4>
+<h4 class="date">2026-06-11</h4>
 
 </div>
 
@@ -407,7 +407,7 @@ extraction</a></li>
 </tr>
 <tr class="even">
 <td>Last updated</td>
-<td>2026-06-10</td>
+<td>2026-06-11</td>
 </tr>
 </tbody>
 </table>
@@ -425,13 +425,13 @@ year, month, and haul coordinates.</p>
 <h1><span class="header-section-number">2</span> Data loading</h1>
 <p>This repository contains the MEDITS dataset provided by the JRC Data
 Catalogue in the format of the DG MARE Mediterranean and Black Sea data
-call (European Commission, Joint Research Centre (2026): 2024 - EU
-Mediterranean and Black Sea Fisheries Independent Survey Data up to
-2023. [Dataset] doi: 10.2905/JRC.6Q57KS8;
-10.2905/f25092c4-3f0f-449f-ba60-5fbfe385defc).</p>
+call (<a href="https://doi.org/10.2905/JRC.6Q57KS8">European Commission,
+Joint Research Centre, 2026</a>).</p>
 <p>To facilitate the use of available R tools, the original JRC database
 format was converted in the one adopted by the MEDITS group using the
 JRC2MEDITS function.</p>
+<p>Details of the MEDITS data exchange format are available in the <a href="https://www.sibm.it/MEDITS%202011/docs/Medits_Handbook_2017_version_9_5-60417r.pdf">MEDITS
+Handbook, 2017</a>.</p>
 <pre class="r"><code># Load libraries
 library(here)
 library(BioIndex)
@@ -461,7 +461,9 @@ data &lt;- JRC2MEDITS(
 <p>MEDITS data cover all European countries bordering the Mediterranean
 Sea, spanning 18 Geographical Sub-Areas (GSAs), with public data
 currently available for the period 1994–2023, while the survey is still
-ongoing.</p>
+ongoing (<a href="https://doi.org/10.3989/scimar.2002.66s29">Bertrand et
+al., 2002</a>, <a href="https://doi.org/10.3989/scimar.04915.11X">Spedicato et al.,
+2019</a>. ).</p>
 <pre class="r"><code># Define the analysis period
 selected_years &lt;- 2014:2023
 
@@ -503,8 +505,9 @@ sort(unique(data$TA$YEAR))</code></pre>
 <h1><span class="header-section-number">4</span> Merge haul and
 biological information</h1>
 <p>Species-level biological information can be easily obtained using the
-BioIndex R package, available on CRAN, which allows the production of
-two different species-level meta-databases by combining haul information
+BioIndex R package (<a href="https://cran.r-project.org/web/packages/BioIndex/index.html">Zupa
+et al., 2026</a>), available on CRAN, which allows the production of two
+different species-level meta-databases by combining haul information
 with catch data and aggregated biological information by sex and length
 class, respectively.</p>
 <pre class="r"><code># Merge haul information (TA) with catch information (TB)
@@ -798,15 +801,15 @@ provided to support the MEDITS analysis. The environmental covariates
 were derived from Copernicus Marine reanalysis products for the
 Mediterranean Sea.</p>
 <p>Physical variables such as temperature and salinity awere derived
-from the Mediterranean Sea Physics Reanalysis
-(<code>MEDSEA_MULTIYEAR_PHY_006_004</code>), which provides multiyear
-monthly and daily fields at approximately 1/24° horizontal
-resolution.</p>
+from the Copernicus Marine Environment Monitoring Service (<a href="https://marine.copernicus.eu/it">CMEMS</a>) Mediterranean Sea
+Physics Reanalysis (<a href="https://data.marine.copernicus.eu/product/MEDSEA_MULTIYEAR_PHY_006_004/description">MEDSEA_MULTIYEAR_PHY_006_004</a>),
+which provides multiyear monthly and daily fields at approximately 1/24°
+horizontal resolution.</p>
 <p>Biogeochemical variables such as chlorophyll-a and pH are derived
-from the Mediterranean Sea Biogeochemistry Reanalysis
-(<code>MEDSEA_MULTIYEAR_BGC_006_008</code>), which provides multiyear
-monthly and daily fields at approximately 1/24° horizontal
-resolution.</p>
+from the <a href="https://marine.copernicus.eu/it">CMEMS</a>
+Mediterranean Sea Biogeochemistry Reanalysis (<a href="https://data.marine.copernicus.eu/product/MEDSEA_MULTIYEAR_BGC_006_008/description">MEDSEA_MULTIYEAR_BGC_006_008</a>),
+which provides multiyear monthly and daily fields at approximately 1/24°
+horizontal resolution.</p>
 <div id="build-haul-level-table-for-extraction" class="section level2" number="7.1">
 <h2><span class="header-section-number">7.1</span> Build haul-level
 table for extraction</h2>

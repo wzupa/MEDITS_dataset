@@ -17,7 +17,7 @@ output:
 | Author | Walter Zupa |
 | Email | zupa@fondazionecoispa.org |
 | Version | 0.1.1 |
-| Last updated | 2026-06-10 |
+| Last updated | 2026-06-11 |
 
 ```{r setup, include=FALSE}
 # Global chunk options
@@ -32,9 +32,11 @@ This report documents the MEDITS dataset preparation workflow, the merge between
 
 # Data loading
 
-This repository contains the MEDITS dataset provided by the JRC Data Catalogue in the format of the DG MARE Mediterranean and Black Sea data call (European Commission, Joint Research Centre (2026): 2024 - EU Mediterranean and Black Sea Fisheries Independent Survey Data up to 2023. [Dataset] doi: 10.2905/JRC.6Q57KS8; 10.2905/f25092c4-3f0f-449f-ba60-5fbfe385defc). 
+This repository contains the MEDITS dataset provided by the JRC Data Catalogue in the format of the DG MARE Mediterranean and Black Sea data call ([European Commission, Joint Research Centre, 2026](https://doi.org/10.2905/JRC.6Q57KS8)). 
 
 To facilitate the use of available R tools, the original JRC database format was converted in the one adopted by the MEDITS group using the JRC2MEDITS function.
+
+Details of the MEDITS data exchange format are available in the [MEDITS Handbook, 2017](https://www.sibm.it/MEDITS%202011/docs/Medits_Handbook_2017_version_9_5-60417r.pdf).
 
 ```{r data-loading}
 # Load libraries
@@ -66,7 +68,7 @@ data <- JRC2MEDITS(
 
 # Data selection
 
-MEDITS data cover all European countries bordering the Mediterranean Sea, spanning 18 Geographical Sub-Areas (GSAs), with public data currently available for the period 1994–2023, while the survey is still ongoing.
+MEDITS data cover all European countries bordering the Mediterranean Sea, spanning 18 Geographical Sub-Areas (GSAs), with public data currently available for the period 1994–2023, while the survey is still ongoing ([Bertrand et al., 2002](https://doi.org/10.3989/scimar.2002.66s29), [Spedicato et al., 2019](https://doi.org/10.3989/scimar.04915.11X). ).
 
 ```{r data-selection}
 # Define the analysis period
@@ -107,7 +109,7 @@ sort(unique(data$TA$AREA))
 
 # Merge haul and biological information
 
-Species-level biological information can be easily obtained using the BioIndex R package, available on CRAN, which allows the production of two different species-level meta-databases by combining haul information with catch data and aggregated biological information by sex and length class, respectively.
+Species-level biological information can be easily obtained using the BioIndex R package ([Zupa et al., 2026](https://cran.r-project.org/web/packages/BioIndex/index.html)), available on CRAN, which allows the production of two different species-level meta-databases by combining haul information with catch data and aggregated biological information by sex and length class, respectively.
 
 ```{r merge-data}
 # Merge haul information (TA) with catch information (TB)
@@ -381,9 +383,9 @@ BioIndex::bubbleplot_RS_by_hauls(
 
 A 10-years dataset of environmental variables was additionally provided to support the MEDITS analysis. The environmental covariates were derived from Copernicus Marine reanalysis products for the Mediterranean Sea.
 
-Physical variables such as temperature and salinity awere derived from the Mediterranean Sea Physics Reanalysis (`MEDSEA_MULTIYEAR_PHY_006_004`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
+Physical variables such as temperature and salinity awere derived from the Copernicus Marine Environment Monitoring Service ([CMEMS](https://marine.copernicus.eu/it)) Mediterranean Sea Physics Reanalysis ([MEDSEA_MULTIYEAR_PHY_006_004](https://data.marine.copernicus.eu/product/MEDSEA_MULTIYEAR_PHY_006_004/description)), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
 
-Biogeochemical variables such as chlorophyll-a and pH are derived from the Mediterranean Sea Biogeochemistry Reanalysis (`MEDSEA_MULTIYEAR_BGC_006_008`), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
+Biogeochemical variables such as chlorophyll-a and pH are derived from the [CMEMS](https://marine.copernicus.eu/it) Mediterranean Sea Biogeochemistry Reanalysis ([MEDSEA_MULTIYEAR_BGC_006_008](https://data.marine.copernicus.eu/product/MEDSEA_MULTIYEAR_BGC_006_008/description)), which provides multiyear monthly and daily fields at approximately 1/24° horizontal resolution.
 
 
 ## Build haul-level table for extraction

@@ -372,11 +372,11 @@ display: none;
 </tr>
 <tr class="odd">
 <td>Version</td>
-<td>0.1.0</td>
+<td>0.1.1</td>
 </tr>
 <tr class="even">
 <td>Last updated</td>
-<td>2026-06-10</td>
+<td>2026-06-11</td>
 </tr>
 </tbody>
 </table>
@@ -384,23 +384,26 @@ display: none;
 <h2>Overview</h2>
 <p>The MEDITS survey is an international standardized bottom trawl
 survey carried out across the Mediterranean Sea to monitor demersal
-species. It provides harmonized data on species occurrence, abundance,
-biomass, size structure and sexual maturity, collected through a common
-sampling protocol across Geographical Sub-Areas and depth strata.
-Because of its broad spatial coverage, long temporal consistency, and
-standardized methodology, MEDITS represents a key data source for
-analysing spatial and temporal patterns in demersal biodiversity. Here,
-MEDITS data are used as the biological basis for species distribution
-modelling, allowing species-environment relationships to be estimated
-and mapped across the study area.</p>
+species (<a href="https://doi.org/10.3989/scimar.2002.66s29">Bertrand et
+al., 2002</a>, <a href="https://doi.org/10.3989/scimar.04915.11X">Spedicato et al.,
+2019</a>. ). It provides harmonized data on species occurrence,
+abundance, biomass, size structure and sexual maturity, collected
+through a common sampling protocol across Geographical Sub-Areas and
+depth strata. Because of its broad spatial coverage, long temporal
+consistency, and standardized methodology, MEDITS represents a key data
+source for analysing spatial and temporal patterns in demersal
+biodiversity. Here, MEDITS data are used as the biological basis for
+species distribution modelling, allowing species-environment
+relationships to be estimated and mapped across the study area.</p>
 <p>This repository contains a MEDITS dataset provided by the JRC Data
 Catalogue in the format of the DG MARE Mediterranean and Black Sea data
-call. In order to use a series of tools provided by available libraries
-developed to work on MEDITS data, such as <code>RoME</code> and
-<code>BioIndex</code>, the original format was converted into MEDITS
-format. Additionally, the repository includes scripts to merge haul and
-biological information and to extract monthly environmental covariates
-at haul level.</p>
+call (<a href="https://doi.org/10.2905/JRC.6Q57KS8">European Commission,
+Joint Research Centre, 2026</a>). In order to use a series of tools
+provided by available libraries developed to work on MEDITS data, such
+as <code>RoME</code> and <code>BioIndex</code>, the original format was
+converted into MEDITS format. Additionally, the repository includes
+scripts to merge haul and biological information and to extract monthly
+environmental covariates at haul level.</p>
 <p>The workflow is organized around three main tables:</p>
 <ul>
 <li><code>TA</code>: haul-level sampling information</li>
@@ -410,7 +413,7 @@ at haul level.</p>
 <p>Environmental covariates are extracted from precomputed monthly
 raster bricks stored as <code>.rds</code> files and matched to each haul
 using year, month, and haul coordinates.</p>
-<p>The executable workflow and the analysis output are provided in <a href="MEDITS_case_study_report.Rmd"><code>MEDITS_case_study_report.Rmd</code></a>
+<p>The executable workflow and the analysis output are provided in <a href="https://github.com/wzupa/MEDITS_dataset/blob/main/MEDITS_case_study.Rmd"><code>MEDITS_case_study.Rmd</code></a>
 and in the compiled HTML report.</p>
 </div>
 <div id="data-description" class="section level2">
@@ -422,11 +425,12 @@ conversion script.</p>
 <div id="key-variables" class="section level2">
 <h2>Key variables</h2>
 <p>The MEDITS data used for species distribution modelling are mainly
-derived from three standard exchange files: <code>TA</code>,
-<code>TB</code> and <code>TC</code>. The <code>TA</code> file provides
-haul-level information, including spatial coordinates, timing, depth,
-distance covered and gear geometry. The <code>TB</code> file provides
-catch information by haul and species, including taxonomic codes, total
+derived from three standard exchange files (<a href="https://www.sibm.it/MEDITS%202011/docs/Medits_Handbook_2017_version_9_5-60417r.pdf">MEDITS
+Handbook, 2017</a>): <code>TA</code>, <code>TB</code> and
+<code>TC</code>. The <code>TA</code> file provides haul-level
+information, including spatial coordinates, timing, depth, distance
+covered and gear geometry. The <code>TB</code> file provides catch
+information by haul and species, including taxonomic codes, total
 abundance, biomass and sex-disaggregated counts. The <code>TC</code>
 file provides length-frequency and aggregated biological information,
 allowing the size structure of populations to be represented in the
@@ -448,51 +452,50 @@ modelling workflow.</p>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>COUNTRY</code></td>
+<td><code>TYPE_OF_FILE</code></td>
 <td align="right">-</td>
-<td>ISO country code of the institute or vessel conducting the
-haul.</td>
+<td>Fixed value for each TX table</td>
 </tr>
 <tr class="even">
+<td><code>COUNTRY</code></td>
+<td align="right">-</td>
+<td>ISO country code.</td>
+</tr>
+<tr class="odd">
 <td><code>AREA</code></td>
 <td align="right">-</td>
 <td>GFCM Geographical Sub-Area code.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>VESSEL</code></td>
 <td align="right">-</td>
 <td>MEDITS vessel code.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>GEAR</code></td>
 <td align="right">-</td>
 <td>MEDITS gear code.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>YEAR</code></td>
 <td align="right">year</td>
 <td>Year in which the haul was conducted.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>MONTH</code></td>
 <td align="right">month</td>
 <td>Calendar month of the haul.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>DAY</code></td>
 <td align="right">day</td>
 <td>Day of the month on which the haul was conducted.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>HAUL_NUMBER</code></td>
 <td align="right">-</td>
-<td>Sequential haul identifier within each vessel and year.</td>
-</tr>
-<tr class="odd">
-<td><code>STATION_NUMBER</code></td>
-<td align="right">-</td>
-<td>Internal station code used to identify the same sampling station
-across the time series, when available.</td>
+<td>Sequential numerical haul identifier within each vessel and
+year.</td>
 </tr>
 <tr class="even">
 <td><code>SHOOTING_TIME</code></td>
@@ -500,35 +503,45 @@ across the time series, when available.</td>
 <td>Time at the beginning of the haul, recorded in UTC.</td>
 </tr>
 <tr class="odd">
-<td><code>SHOOTING_LATITUDE</code></td>
-<td align="right">degrees/minutes</td>
-<td>Latitude at the beginning of the haul.</td>
+<td><code>SHOOTING_QUADRANT</code></td>
+<td align="right">-</td>
+<td>Coding of the geographic quadrants</td>
 </tr>
 <tr class="even">
-<td><code>SHOOTING_LONGITUDE</code></td>
+<td><code>SHOOTING_LATITUDE</code></td>
 <td align="right">degrees/minutes</td>
-<td>Longitude at the beginning of the haul.</td>
+<td>MEDITS format for Latitude at the beginning of the haul.</td>
 </tr>
 <tr class="odd">
+<td><code>SHOOTING_LONGITUDE</code></td>
+<td align="right">degrees/minutes</td>
+<td>MEDITS format for Longitude at the beginning of the haul.</td>
+</tr>
+<tr class="even">
 <td><code>SHOOTING_DEPTH</code></td>
 <td align="right">m</td>
 <td>Depth at the beginning of the haul, recorded at the trawl
 position.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>HAULING_TIME</code></td>
 <td align="right">UTC time</td>
 <td>Time at the end of the haul, recorded in UTC.</td>
 </tr>
+<tr class="even">
+<td><code>HAULING_QUADRANT</code></td>
+<td align="right">-</td>
+<td>Coding of the geographic quadrants</td>
+</tr>
 <tr class="odd">
 <td><code>HAULING_LATITUDE</code></td>
 <td align="right">degrees/minutes</td>
-<td>Latitude at the end of the haul.</td>
+<td>MEDITS format for Latitude at the end of the haul.</td>
 </tr>
 <tr class="even">
 <td><code>HAULING_LONGITUDE</code></td>
 <td align="right">degrees/minutes</td>
-<td>Longitude at the end of the haul.</td>
+<td>MEDITS format for Longitude at the end of the haul.</td>
 </tr>
 <tr class="odd">
 <td><code>HAULING_DEPTH</code></td>
@@ -566,32 +579,27 @@ position.</td>
 <td>Horizontal opening of the net between the wings.</td>
 </tr>
 <tr class="even">
-<td><code>DOOR_OPENING</code></td>
-<td align="right">m</td>
-<td>Distance between the trawl doors.</td>
-</tr>
-<tr class="odd">
 <td><code>GEOMETRICAL_PRECISION</code></td>
 <td align="right">-</td>
 <td>Indicates whether gear-geometry values were measured or
 estimated.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>BOTTOM_TEMPERATURE_BEGINNING</code></td>
 <td align="right">C</td>
 <td>Bottom temperature recorded at the beginning of the haul.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>BOTTOM_TEMPERATURE_END</code></td>
 <td align="right">C</td>
 <td>Bottom temperature recorded at the end of the haul.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>BOTTOM_SALINITY_BEGINNING</code></td>
 <td align="right">ppt</td>
 <td>Bottom salinity recorded at the beginning of the haul.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>BOTTOM_SALINITY_END</code></td>
 <td align="right">ppt</td>
 <td>Bottom salinity recorded at the end of the haul.</td>
@@ -618,8 +626,7 @@ estimated.</td>
 <tr class="odd">
 <td><code>COUNTRY</code></td>
 <td align="right">-</td>
-<td>ISO country code of the institute or vessel conducting the
-haul.</td>
+<td>ISO country code.</td>
 </tr>
 <tr class="even">
 <td><code>AREA</code></td>
@@ -719,8 +726,7 @@ catch data to haul characteristics.</td>
 <tr class="odd">
 <td><code>COUNTRY</code></td>
 <td align="right">-</td>
-<td>ISO country code of the institute or vessel conducting the
-haul.</td>
+<td>ISO country code.</td>
 </tr>
 <tr class="even">
 <td><code>AREA</code></td>
@@ -840,10 +846,9 @@ provided to support the MEDITS data set. Environmental covariates are
 derived from Copernicus Marine reanalysis products for the Mediterranean
 Sea and are extracted at monthly resolution.</p>
 <p>The physical variables used in this workflow come from the
-Mediterranean Sea Physics Reanalysis
-(<code>MEDSEA_MULTIYEAR_PHY_006_004</code>), while the biogeochemical
-variables come from the Mediterranean Sea Biogeochemistry Reanalysis
-(<code>MEDSEA_MULTIYEAR_BGC_006_008</code>).</p>
+Mediterranean Sea Physics Reanalysis (<a href="https://data.marine.copernicus.eu/product/MEDSEA_MULTIYEAR_PHY_006_004/description">MEDSEA_MULTIYEAR_PHY_006_004</a>),
+while the biogeochemical variables come from the Mediterranean Sea
+Biogeochemistry Reanalysis (<a href="https://data.marine.copernicus.eu/product/MEDSEA_MULTIYEAR_BGC_006_008/description">MEDSEA_MULTIYEAR_BGC_006_008</a>).</p>
 <p>The raster layers are precomputed and stored as <code>.rds</code>
 objects to make haul-level extraction faster and easier to
 reproduce.</p>
@@ -852,7 +857,8 @@ reproduce.</p>
 <h2>R software tools</h2>
 <div id="rome" class="section level3">
 <h3>RoME</h3>
-<p><code>RoME</code> is recommended for checking the absence of errors
+<p><code>RoME</code> (<a href="https://cran.r-project.org/web/packages/RoME/index.html">Zupa et
+al., 2026a</a>) is recommended for checking the absence of errors
 because it supports systematic quality control on MEDITS exchange tables
 before the data are submitted to official datacalls and used in
 downstream analyses. The package helps identify inconsistencies, missing
@@ -862,12 +868,13 @@ outputs.</p>
 </div>
 <div id="bioindex" class="section level3">
 <h3>BioIndex</h3>
-<p><code>BioIndex</code> is used to merge haul-level and biological
-information and to support the extraction and analysis of MEDITS
-indicators from validated data. It provides tools for abundance and
-biomass summaries, demographic and biological indicators, spatial
-analyses, and graphical outputs at different aggregation levels,
-including haul, GSA, country, or combined strata.</p>
+<p><code>BioIndex</code> (<a href="https://cran.r-project.org/web/packages/BioIndex/index.html">Zupa
+et al., 2026b</a>)is used to merge haul-level and biological information
+and to support the extraction and analysis of MEDITS indicators from
+validated data. It provides tools for abundance and biomass summaries,
+demographic and biological indicators, spatial analyses, and graphical
+outputs at different aggregation levels, including haul, GSA, country,
+or combined strata.</p>
 </div>
 </div>
 <div id="reproducibility" class="section level2">
